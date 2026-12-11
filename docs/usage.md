@@ -270,6 +270,20 @@ credentials. Failures out on the wire are grouped in tens by cause, so
 new codes can be added to a group later. Match on the group when you
 only care about the category.
 
+`-t`/`--timeout` bounds the whole run, connecting included, and defaults to
+60 seconds, so an `expect` that never matches or a server that stops
+answering exits 40 instead of hanging. `VNCDOTOOL_TIMEOUT` sets a different
+default, and `0` waits forever:
+
+```
+> vncdo -t 300 expect slow_boot.png
+> VNCDOTOOL_TIMEOUT=0 vncdo expect eventually.png
+```
+
+Before 2.0 there was no default, and a run without `-t` could wait forever.
+A script that legitimately takes longer than a minute now exits 40, and needs
+`-t` or `VNCDOTOOL_TIMEOUT`.
+
 ## Running Scripts
 
 For more complex automation you can read commands from stdin or a file.

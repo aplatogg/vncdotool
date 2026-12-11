@@ -899,6 +899,31 @@ class TestVncdoArgumentParsing(CLIParsingTestCase):
             options, args = self.parse(['key', 'a'])
         assert options.delay == 25
 
+    def test_the_timeout_defaults_to_a_minute(self) -> None:
+        options, args = self.parse(['key', 'a'])
+        assert options.timeout == 60
+        assert command.reactor.callLater.call_args.args[0] == 60
+
+    def test_the_timeout_default_comes_from_the_environment(self) -> None:
+        with mock.patch.dict(os.environ, {'VNCDOTOOL_TIMEOUT': '2.5'}):
+            options, args = self.parse(['key', 'a'])
+        assert options.timeout == 2.5
+        assert command.reactor.callLater.call_args.args[0] == 2.5
+
+    def test_a_zero_timeout_waits_forever(self) -> None:
+        for argv in (['-t', '0', 'key', 'a'], ['--timeout', '0', 'key', 'a']):
+            command.reactor.callLater.reset_mock()
+            self.parse(argv)
+            assert not command.reactor.callLater.called, argv
+
+    def test_a_zero_timeout_from_the_environment_waits_forever(self) -> None:
+        with mock.patch.dict(os.environ, {'VNCDOTOOL_TIMEOUT': '0'}):
+            self.parse(['key', 'a'])
+        assert not command.reactor.callLater.called
+
+    def test_a_negative_timeout_is_a_usage_error(self) -> None:
+        assert '--timeout' in self.usage_error(['-t', '-1', 'key', 'a'])
+
     def test_server_defaults_to_loopback(self) -> None:
         options, args = self.parse(['key', 'a'])
         assert options.server == '127.0.0.1'

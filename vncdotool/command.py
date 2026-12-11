@@ -714,7 +714,9 @@ def vncdo(argv: list[str] | None = None) -> None:
         "--timeout",
         type=float,
         metavar="SECONDS",
-        help="abort if unable to complete all actions within TIMEOUT seconds",
+        default=os.environ.get("VNCDOTOOL_TIMEOUT", 60),
+        help="abort if unable to complete all actions within SECONDS, 0 waits "
+        "forever [%(default)ss]",
     )
     parser.add_argument(
         "-w",
@@ -850,6 +852,8 @@ def vncdo(argv: list[str] | None = None) -> None:
     else:
         factory.blur = options.blur
 
+    if options.timeout < 0:
+        parser.error(f"--timeout takes 0 (wait forever) or more seconds, not {options.timeout:g}")
     if options.timeout:
         message = "TIMEOUT Exceeded (%ss)" % options.timeout
         failure = Failure(TimeoutError(message))
@@ -999,7 +1003,7 @@ def _replay_client(
         log.warning(
             "%s was recorded with --capture-raw-unsafe, so its original handshake demands "
             "real credentials again: pass -p/--password to match how the original client "
-            "was configured, or the run will hang waiting for one",
+            "was configured, or the run will wait for one until it times out",
             archive,
         )
 
